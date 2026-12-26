@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>이공 × 저수</title>
+  <style>
+    :root {
+      --bg: #0f0f14;
+      --surface: #1b1b24;
+      --gong: #3b82f6;
+      --su: #ec4899;
+      --god: #f59e0b;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --card: #272734;
+    }
+    * { box-sizing: border-box; font-family: -apple-system, BlinkMacSystemFont, "Pretendard", sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); display: flex; justify-content: center; min-height: 100vh; }
+    #app { width: 100%; max-width: 440px; background: var(--surface); display: flex; flex-direction: column; min-height: 100vh; padding: 18px; }
+    h1, h2, h3, p { margin: 0; }
+    .header { text-align: center; padding-bottom: 12px; border-bottom: 1px solid #2e2e3e; margin-bottom: 16px; }
+    .header h1 { font-size: 1.25rem; background: linear-gradient(90deg, var(--gong), var(--su)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .badge { display: inline-block; background: #2e2e3e; color: var(--god); padding: 4px 12px; border-radius: 12px; font-size: 0.8rem; font-weight: bold; margin-top: 6px; }
+
+    .room-banner {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #14141c; border: 1px solid #333346; border-radius: 12px;
+      padding: 10px 14px; margin-bottom: 14px; font-size: 0.85rem;
+    }
+    .room-code { font-weight: bold; color: var(--god); letter-spacing: 0.08em; }
+    .copy-btn {
+      background: #2b2b3d; color: var(--text); border: 1px solid #3e3e56;
+      border-radius: 8px; padding: 5px 10px; font-size: 0.78rem; cursor: pointer;
+    }
+
+    .coupling-board {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      background: #14141c; border: 1px solid #333346; border-radius: 14px; padding: 14px; margin-bottom: 16px;
+    }
+    .slot {
+      flex: 1; min-height: 84px; border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center;
+    }
+    .slot.gong { border: 2px solid var(--gong); background: rgba(59, 130, 246, 0.12); }
+    .slot.su { border: 2px solid var(--su); background: rgba(236, 72, 153, 0.12); }
+    .slot.empty { border-style: dashed; opacity: 0.6; }
+    .slot-label { font-size: 0.75rem; font-weight: bold; margin-bottom: 4px; }
+    .slot.gong .slot-label { color: var(--gong); }
+    .slot.su .slot-label { color: var(--su); }
+    .slot-value { font-size: 0.95rem; font-weight: bold; word-break: keep-all; }
+    .cross-mark { font-size: 1.4rem; font-weight: bold; color: var(--muted); }
+
+    .section-title { font-size: 0.88rem; color: var(--muted); margin-bottom: 10px; line-height: 1.4; }
+    .card-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 16px; }
+    .card-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+    .card {
+      background: var(--card); border: 2px solid transparent; border-radius: 12px;
+      padding: 14px 12px; cursor: pointer; transition: 0.15s; text-align: center;
+      display: flex; flex-direction: column; justify-content: center; min-height: 70px;
+    }
+    .card.selected { border-color: var(--god); background: #332c22; }
+    .card-title { font-size: 0.95rem; font-weight: bold; word-break: keep-all; }
+    .card-sub { font-size: 0.82rem; color: var(--muted); margin-top: 6px; text-align: left; word-break: keep-all; }
+
+    .role-toggle { display: flex; gap: 10px; margin-bottom: 16px; }
+    .role-btn {
+      flex: 1; padding: 12px; border-radius: 10px; border: 2px solid #333;
+      background: #1f1f2b; color: white; font-weight: bold; cursor: pointer;
+    }
+    .role-btn.active-gong { border-color: var(--gong); background: rgba(59, 130, 246, 0.25); color: #93c5fd; }
+    .role-btn.active-su { border-color: var(--su); background: rgba(236, 72, 153, 0.25); color: #f9a8d4; }
+
+    input[type="text"], textarea {
+      width: 100%; padding: 12px; border-radius: 10px; border: 1px solid #3a3a4d;
+      background: #13131a; color: white; font-size: 0.95rem; margin-bottom: 12px;
+      resize: vertical;
+    }
+    button.main-btn {
+      width: 100%; padding: 14px; border: none; border-radius: 12px;
+      background: linear-gradient(90deg, var(--gong), var(--su)); color: white;
+      font-size: 1rem; font-weight: bold; cursor: pointer; margin-top: auto;
+    }
+    button.sub-btn {
+      width: 100%; padding: 12px; border: none; border-radius: 12px;
+      background: #2e2e3e; color: white; font-size: 0.95rem; font-weight: bold; cursor: pointer; margin-top: 8px;
+    }
+    button:disabled { background: #3f3f4e !important; color: #777; cursor: not-allowed; }
+    .scoreboard { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-bottom: 14px; }
+    .score-pill { background: #242432; padding: 4px 10px; border-radius: 16px; font-size: 0.8rem; }
+    .player-tag-list { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+    .player-tag { background: #242432; border: 1px solid #38384d; padding: 6px 12px; border-radius: 18px; font-size: 0.85rem; }
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%);
+      background: #2b2b3d; color: var(--text); border: 1px solid var(--god);
+      padding: 10px 16px; border-radius: 12px; font-size: 0.85rem; z-index: 999;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+    }
+    .sync-box {
+      background: #14141c; border: 1px dashed #3a3a4d; border-radius: 12px;
+      padding: 12px; margin-top: 14px; font-size: 0.82rem; color: var(--muted);
+    }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+<div id="app">
+  <div class="header">
+    <h1>이공 × 저수</h1>
+    <div id="round-info" class="badge">이공 × 저수 커플링 게임</div>
+  </div>
+
+  <!-- 1. 접속 및 방 대기실 -->
+  <div id="screen-setup">
+    <p class="section-title">내 닉네임을 입력하고 방을 만들거나 방 코드로 참가하세요 (2~8명)<br>모두가 한 번씩 <strong>진행자</strong>가 되면 게임이 종료됩니다.</p>
+    <input type="text" id="my-nickname" placeholder="내 닉네임" value="플레이어 1" />
+
+    <button type="button" class="main-btn" onclick="createRoom()">새 방 만들기 (4자리 코드 생성)</button>
+
+    <div style="margin-top: 16px;">
+      <input type="text" id="join-code-input" maxlength="4" placeholder="방 코드 4자리 입력 (예: A1B2)" style="text-transform: uppercase;" />
+      <button type="button" class="sub-btn" onclick="joinRoom()">방 참가하기</button>
+    </div>
+
+    <div id="lobby-box" class="hidden" style="margin-top: 18px;">
+      <div class="room-banner">
+        <span>방 코드: <span id="lobby-code" class="room-code">----</span></span>
+        <button type="button" class="copy-btn" onclick="copyRoomCode()">코드 복사</button>
+      </div>
+      <p class="section-title">참여 중인 플레이어 (<span id="lobby-count">0</span>/8명)</p>
+      <div id="lobby-players" class="player-tag-list"></div>
+      <button type="button" id="btn-add-bot" class="sub-btn" onclick="addLocalGuest()">+ 같은 기기/테스트 인원 추가</button>
+      <button type="button" id="btn-start-game" class="main-btn" style="margin-top: 12px;" onclick="startGame()">게임 시작 (속성 카드 4장씩 분배)</button>
+
+      <div class="sync-box">
+        <strong>다른 기기 친구와 방 상태 주고받기</strong><br>
+        공용 백엔드 서버 없이도 아래 버튼으로 방 상태 코드를 복사/붙여넣기해 다른 기기와 이어서 진행할 수 있어요.
+        <div style="display:flex; gap:8px; margin-top:8px;">
+          <button type="button" class="copy-btn" style="flex:1;" onclick="exportStateCode()">방 상태 코드 복사</button>
+          <button type="button" class="copy-btn" style="flex:1;" onclick="importStateCodePrompt()">상태 코드 불러오기</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 2. 진행자 출제 화면 -->
+  <div id="screen-god" class="hidden">
+    <div id="banner-god" class="room-banner"></div>
+    <div class="scoreboard" id="sb-god"></div>
+    <p class="section-title">👑 이번 판의 진행자: <strong id="god-name" style="color:var(--god);"></strong>님<br>손패 4장 중 1장을 고르고 <strong>[공]</strong> 또는 <strong>[수]</strong> 자리에 배치하세요.</p>
+
+    <div class="role-toggle">
+      <button type="button" id="btn-role-gong" class="role-btn active-gong" onclick="selectGodRole('gong')">🔵 공(攻)에 배치</button>
+      <button type="button" id="btn-role-su" class="role-btn" onclick="selectGodRole('su')">🩷 수(受)에 배치</button>
+    </div>
+
+    <div class="card-grid" id="god-hand"></div>
+    <button type="button" id="btn-god-confirm" class="main-btn" disabled onclick="confirmGodCard()">제시 카드 확정하기</button>
+  </div>
+
+  <!-- 3. 플레이어 조합 화면 -->
+  <div id="screen-turn" class="hidden">
+    <div id="banner-turn" class="room-banner"></div>
+    <div class="scoreboard" id="sb-turn"></div>
+    <div class="coupling-board" id="board-turn"></div>
+
+    <p class="section-title">✍️ <strong id="turn-player-name" style="color:white;"></strong>님의 차례입니다.<br>비어 있는 <strong id="needed-role-text"></strong> 자리에 넣을 카드를 선택하세요!</p>
+    <div class="card-grid" id="player-hand"></div>
+
+    <textarea id="appeal-input" rows="2" placeholder="진행자를 설득할 커플링 어필 멘트를 적어주세요!"></textarea>
+    <button type="button" id="btn-submit-sub" class="main-btn" disabled onclick="submitPlayerCard()">커플링 제출하기</button>
+  </div>
+
+  <!-- 4. 진행자 판결 화면 -->
+  <div id="screen-judge" class="hidden">
+    <div id="banner-judge" class="room-banner"></div>
+    <p class="section-title">👑 진행자 <strong id="god-name-judge" style="color:var(--god);"></strong>님,<br>제출된 조합을 보고 최고의 커플링을 선택하세요!</p>
+    <div class="card-list" id="judge-list"></div>
+    <button type="button" id="btn-pick-winner" class="main-btn" disabled onclick="confirmWinner()">이 커플링에 1점 부여하기</button>
+  </div>
+
+  <!-- 5. 라운드 결과 및 최종 우승 화면 -->
+  <div id="screen-result" class="hidden">
+    <div id="banner-result" class="room-banner"></div>
+    <div class="coupling-board" id="board-winner"></div>
+    <p id="winner-desc" style="text-align:center; margin-bottom:16px; line-height:1.5;"></p>
+    <p class="section-title" style="text-align:center;">현재 점수 현황</p>
+    <div class="scoreboard" id="sb-result"></div>
+    <button type="button" id="btn-next-round" class="main-btn" onclick="nextRound()">다음 라운드 (다음 진행자)</button>
+  </div>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script>
+  const ATTRIBUTES = [
+    "재벌 2세", "회장", "비서", "경호원", "건물주", "대통령", "국회의원", "외교관", "시장", "판사",
+    "검사", "변호사", "국정원", "재벌가 사생아", "팀장", "대리", "인턴", "의사", "상담사", "간호사",
+    "수의사", "약사", "대학병원장", "파일럿", "승무원", "항해사", "기자", "게임 개발자", "웹툰 작가", "건축가",
+    "전교 1등", "일진", "선도부", "보건교사", "체육교사", "이사장", "대학원생", "조교", "대학교수", "톱배우",
+    "아이돌", "매니저", "영화감독", "아이돌 연습생", "사생팬", "피아니스트", "작곡가", "발레리나", "화가", "작가",
+    "야구선수", "축구선수", "피겨선수", "국가대표", "프로게이머", "헬스트레이너", "모델", "스타일리스트", "조직 보스", "행동대장",
+    "살인청부업자", "스파이", "정보원", "해커", "사기꾼", "타짜", "사채업자", "깡패", "강력반 형사", "경찰",
+    "프로파일러", "과학수사대(CSI)", "교도관", "모범수", "바텐더", "바리스타", "셰프", "호스트", "편의점 알바생", "배달 라이더",
+    "소방관", "부보스", "야쿠자", "타투이스트", "무명배우", "스폰서", "통역관", "회계사", "군인", "장교",
+    "유튜버", "농부", "꽃집 사장", "사진작가", "마술사", "PD", "응급구조사", "잠입요원", "과학자", "연구원"
+  ];
+
+  const MIN_PLAYERS = 2;
+  const MAX_PLAYERS = 8;
+  const STORAGE_PREFIX = "igong_jeosu_room_";
+  const memoryStore = {};
+
+  let roomCode = "";
+  let deck = [];
+  let players = [];
+  let round = 1;
+  let godIndex = 0;
+
+  let godRole = "gong";
+  let godCard = "";
+  let selectedCardIdx = null;
+
+  let turnQueue = [];
+  let turnPos = 0;
+  let submissions = [];
+  let selectedWinnerIdx = null;
+  let toastTimer = null;
+
+  function notify(msg) {
+    const el = document.getElementById("toast");
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.classList.add("hidden");
+    }, 2400);
+  }
+
+  function showScreen(screenId) {
+    ["screen-setup", "screen-god", "screen-turn", "screen-judge", "screen-result"].forEach(id => {
+      document.getElementById(id).classList.toggle("hidden", id !== screenId);
+    });
+  }
+
+  function shuffle(arr) {
+    const copy = [...arr];
+    for (let i = copy.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [copy[i], copy[j]] = [copy[j], copy[i]];
+    }
+    return copy;
+  }
+
+  function drawOneCard() {
+    if (deck.length === 0) deck = shuffle(ATTRIBUTES);
+    return deck.pop();
+  }
+
+  function generateRoomCode() {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+    let code = "";
+    for (let i = 0; i < 4; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    return code;
+  }
+
+  function buildPayload() {
+    return {
+      roomCode,
+      deck,
+      players,
+      round,
+      godIndex,
+      godRole,
+      godCard,
+      turnQueue,
+      turnPos,
+      submissions,
+      updatedAt: Date.now()
+    };
+  }
+
+  function saveRoomState() {
+    if (!roomCode) return;
+    const serialized = JSON.stringify(buildPayload());
+    memoryStore[STORAGE_PREFIX + roomCode] = serialized;
+    try {
+      localStorage.setItem(STORAGE_PREFIX + roomCode, serialized);
+    } catch (e) {}
+  }
+
+  function loadRoomState(code) {
+    try {
+      const raw = localStorage.getItem(STORAGE_PREFIX + code) || memoryStore[STORAGE_PREFIX + code];
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      const fallback = memoryStore[STORAGE_PREFIX + code];
+      return fallback ? JSON.parse(fallback) : null;
+    }
+  }
+
+  function exportStateCode() {
+    if (!roomCode) return notify("먼저 방을 만들어 주세요.");
+    const encoded = btoa(unescape(encodeURIComponent(JSON.stringify(buildPayload()))));
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(encoded).then(() => {
+        notify("방 상태 코드가 클립보드에 복사되었습니다.");
+      }).catch(() => {
+        prompt("아래 상태 코드를 복사해 친구에게 보내세요:", encoded);
+      });
+    } else {
+      prompt("아래 상태 코드를 복사해 친구에게 보내세요:", encoded);
+    }
+  }
+
+  function importStateCodePrompt() {
+    const encoded = prompt("친구에게 받은 방 상태 코드를 붙여넣으세요:");
+    if (!encoded) return;
+    try {
+      const parsed = JSON.parse(decodeURIComponent(escape(atob(encoded.trim()))));
+      if (!parsed || !Array.isArray(parsed.players)) return notify("올바르지 않은 상태 코드입니다.");
+      roomCode = parsed.roomCode || generateRoomCode();
+      deck = Array.isArray(parsed.deck) ? parsed.deck : shuffle(ATTRIBUTES);
+      players = parsed.players;
+      round = parsed.round || 1;
+      godIndex = parsed.godIndex || 0;
+      godRole = parsed.godRole || "gong";
+      godCard = parsed.godCard || "";
+      turnQueue = Array.isArray(parsed.turnQueue) ? parsed.turnQueue : [];
+      turnPos = parsed.turnPos || 0;
+      submissions = Array.isArray(parsed.submissions) ? parsed.submissions : [];
+      saveRoomState();
+      renderLobby();
+      notify(`방 [${roomCode}] 상태를 불러왔습니다.`);
+    } catch (e) {
+      notify("상태 코드를 불러오지 못했습니다.");
+    }
+  }
+
+  function renderRoomBanner(targetId) {
+    const el = document.getElementById(targetId);
+    if (!el) return;
+    el.innerHTML = `
+      <span>방 코드: <span class="room-code">${roomCode || "-"}</span></span>
+      <button type="button" class="copy-btn" onclick="copyRoomCode()">코드 복사</button>
+    `;
+  }
+
+  function copyRoomCode() {
+    if (!roomCode) return;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(roomCode).then(() => {
+        notify(`방 코드 [${roomCode}]가 복사되었습니다.`);
+      }).catch(() => {
+        notify(`방 코드: ${roomCode}`);
+      });
+    } else {
+      notify(`방 코드: ${roomCode}`);
+    }
+  }
+
+  function renderLobby() {
+    document.getElementById("lobby-box").classList.remove("hidden");
+    document.getElementById("lobby-code").textContent = roomCode;
+    document.getElementById("lobby-count").textContent = players.length;
+    document.getElementById("lobby-players").innerHTML = players
+      .map((p, idx) => `<div class="player-tag">${idx + 1}. ${p.name}</div>`)
+      .join("");
+  }
+
+  function createRoom() {
+    const nick = document.getElementById("my-nickname").value.trim() || "플레이어 1";
+    roomCode = generateRoomCode();
+    deck = shuffle(ATTRIBUTES);
+    players = [{ name: nick, score: 0, hand: [] }];
+    round = 1;
+    godIndex = 0;
+    submissions = [];
+    saveRoomState();
+    renderLobby();
+    notify(`방 [${roomCode}]이 생성되었습니다.`);
+  }
+
+  function joinRoom() {
+    const nick = document.getElementById("my-nickname").value.trim();
+    const inputCode = document.getElementById("join-code-input").value.trim().toUpperCase();
+    if (!nick) return notify("닉네임을 입력해주세요.");
+    if (inputCode.length !== 4) return notify("4자리 방 코드를 입력해주세요.");
+
+    const existing = loadRoomState(inputCode);
+    roomCode = inputCode;
+
+    if (existing && Array.isArray(existing.players)) {
+      deck = existing.deck && existing.deck.length ? existing.deck : shuffle(ATTRIBUTES);
+      players = existing.players;
+      if (players.length >= MAX_PLAYERS) return notify(`방 정원(최대 ${MAX_PLAYERS}명)이 가득 찼습니다.`);
+      if (!players.some(p => p.name === nick)) {
+        players.push({ name: nick, score: 0, hand: [] });
+      }
+      round = existing.round || 1;
+      godIndex = existing.godIndex || 0;
+      submissions = existing.submissions || [];
+    } else {
+      deck = shuffle(ATTRIBUTES);
+      players = [{ name: nick, score: 0, hand: [] }];
+      round = 1;
+      godIndex = 0;
+      submissions = [];
+    }
+
+    saveRoomState();
+    renderLobby();
+    notify(`방 [${roomCode}]에 입장했습니다.`);
+  }
+
+  function addLocalGuest() {
+    if (players.length >= MAX_PLAYERS) return notify(`최대 ${MAX_PLAYERS}명까지 참여할 수 있습니다.`);
+    const guestName = `플레이어 ${players.length + 1}`;
+    players.push({ name: guestName, score: 0, hand: [] });
+    saveRoomState();
+    renderLobby();
+  }
+
+  function startGame() {
+    if (players.length < MIN_PLAYERS) return notify(`최소 ${MIN_PLAYERS}명이 필요합니다.`);
+    if (players.length > MAX_PLAYERS) return notify(`최대 ${MAX_PLAYERS}명까지 참여할 수 있습니다.`);
+    deck = shuffle(ATTRIBUTES);
+    players = players.map(p => ({
+      name: p.name,
+      score: 0,
+      hand: [drawOneCard(), drawOneCard(), drawOneCard(), drawOneCard()]
+    }));
+    round = 1;
+    godIndex = 0;
+    submissions = [];
+    saveRoomState();
+    setupGodTurn();
+  }
+
+  function renderScoreboard(id) {
+    document.getElementById(id).innerHTML = players
+      .map(p => `<div class="score-pill">${p.name}: <strong>${p.score}점</strong></div>`).join("");
+  }
+
+  function renderCouplingBoard(targetId, gongText, suText) {
+    document.getElementById(targetId).innerHTML = `
+      <div class="slot gong ${gongText ? "" : "empty"}">
+        <div class="slot-label">공 (攻)</div>
+        <div class="slot-value">${gongText || "?"}</div>
+      </div>
+      <div class="cross-mark">×</div>
+      <div class="slot su ${suText ? "" : "empty"}">
+        <div class="slot-label">수 (受)</div>
+        <div class="slot-value">${suText || "?"}</div>
+      </div>
+    `;
+  }
+
+  function setupGodTurn() {
+    showScreen("screen-god");
+    renderRoomBanner("banner-god");
+    document.getElementById("round-info").textContent = `라운드 ${round} / ${players.length}`;
+    renderScoreboard("sb-god");
+
+    const god = players[godIndex];
+    document.getElementById("god-name").textContent = god.name;
+    godRole = "gong";
+    godCard = "";
+    selectedCardIdx = null;
+
+    selectGodRole("gong");
+    renderGodHand();
+    document.getElementById("btn-god-confirm").disabled = true;
+    saveRoomState();
+  }
+
+  function selectGodRole(role) {
+    godRole = role;
+    document.getElementById("btn-role-gong").classList.toggle("active-gong", role === "gong");
+    document.getElementById("btn-role-su").classList.toggle("active-su", role === "su");
+    saveRoomState();
+  }
+
+  function renderGodHand() {
+    const god = players[godIndex];
+    const container = document.getElementById("god-hand");
+    container.innerHTML = god.hand.map((card, idx) => `
+      <div class="card ${selectedCardIdx === idx ? "selected" : ""}" onclick="pickGodCard(${idx})">
+        <div class="card-title">${card}</div>
+      </div>
+    `).join("");
+  }
+
+  function pickGodCard(idx) {
+    selectedCardIdx = idx;
+    renderGodHand();
+    document.getElementById("btn-god-confirm").disabled = false;
+  }
+
+  function confirmGodCard() {
+    if (selectedCardIdx === null) return;
+    const god = players[godIndex];
+    godCard = god.hand.splice(selectedCardIdx, 1)[0];
+    god.hand.push(drawOneCard());
+
+    submissions = [];
+    turnQueue = players.map((_, idx) => idx).filter(idx => idx !== godIndex);
+    turnPos = 0;
+
+    saveRoomState();
+    setupPlayerTurn();
+  }
+
+  function setupPlayerTurn() {
+    if (turnPos >= turnQueue.length) {
+      setupJudgeScreen();
+      return;
+    }
+
+    showScreen("screen-turn");
+    renderRoomBanner("banner-turn");
+    renderScoreboard("sb-turn");
+
+    const isGongEmpty = godRole === "su";
+    renderCouplingBoard(
+      "board-turn",
+      godRole === "gong" ? godCard : "",
+      godRole === "su" ? godCard : ""
+    );
+
+    const currentPlayer = players[turnQueue[turnPos]];
+    document.getElementById("turn-player-name").textContent = currentPlayer.name;
+    document.getElementById("needed-role-text").textContent = isGongEmpty ? "[공(攻)]" : "[수(受)]";
+    document.getElementById("appeal-input").value = "";
+
+    selectedCardIdx = null;
+    document.getElementById("btn-submit-sub").disabled = true;
+    renderPlayerHand();
+    saveRoomState();
+  }
+
+  function renderPlayerHand() {
+    const currentPlayer = players[turnQueue[turnPos]];
+    const container = document.getElementById("player-hand");
+    container.innerHTML = currentPlayer.hand.map((card, idx) => `
+      <div class="card ${selectedCardIdx === idx ? "selected" : ""}" onclick="pickPlayerCard(${idx})">
+        <div class="card-title">${card}</div>
+      </div>
+    `).join("");
+  }
+
+  function pickPlayerCard(idx) {
+    selectedCardIdx = idx;
+    renderPlayerHand();
+    document.getElementById("btn-submit-sub").disabled = false;
+  }
+
+  function submitPlayerCard() {
+    if (selectedCardIdx === null) return;
+    const playerIdx = turnQueue[turnPos];
+    const player = players[playerIdx];
+    const chosenCard = player.hand.splice(selectedCardIdx, 1)[0];
+    player.hand.push(drawOneCard());
+
+    const appeal = document.getElementById("appeal-input").value.trim() || "(어필 멘트 없음)";
+    const gongText = godRole === "gong" ? godCard : chosenCard;
+    const suText = godRole === "su" ? godCard : chosenCard;
+
+    submissions.push({
+      playerIdx,
+      playerName: player.name,
+      gongText,
+      suText,
+      appeal
+    });
+
+    turnPos += 1;
+    saveRoomState();
+    setupPlayerTurn();
+  }
+
+  function setupJudgeScreen() {
+    showScreen("screen-judge");
+    renderRoomBanner("banner-judge");
+    document.getElementById("god-name-judge").textContent = players[godIndex].name;
+    selectedWinnerIdx = null;
+    document.getElementById("btn-pick-winner").disabled = true;
+
+    const listEl = document.getElementById("judge-list");
+    listEl.innerHTML = submissions.map((sub, idx) => `
+      <div class="card ${selectedWinnerIdx === idx ? "selected" : ""}" onclick="selectWinner(${idx})">
+        <div class="card-title">${sub.gongText} × ${sub.suText}</div>
+        <div class="card-sub">제안: <strong>${sub.playerName}</strong> — "${sub.appeal}"</div>
+      </div>
+    `).join("");
+    saveRoomState();
+  }
+
+  function selectWinner(idx) {
+    selectedWinnerIdx = idx;
+    document.getElementById("btn-pick-winner").disabled = false;
+    const cards = document.querySelectorAll("#judge-list .card");
+    cards.forEach((el, i) => el.classList.toggle("selected", i === idx));
+  }
+
+  function confirmWinner() {
+    if (selectedWinnerIdx === null) return;
+    const winnerSub = submissions[selectedWinnerIdx];
+    players[winnerSub.playerIdx].score += 1;
+
+    showScreen("screen-result");
+    renderRoomBanner("banner-result");
+    renderCouplingBoard("board-winner", winnerSub.gongText, winnerSub.suText);
+    document.getElementById("winner-desc").innerHTML = `
+      🏆 <strong>${winnerSub.playerName}</strong>님의 커플링 선정! (+1점)<br>
+      <span style="color:var(--muted); font-size:0.9rem;">"${winnerSub.appeal}"</span>
+    `;
+    renderScoreboard("sb-result");
+
+    const isFinalRound = round >= players.length;
+    const nextBtn = document.getElementById("btn-next-round");
+    nextBtn.textContent = isFinalRound ? "최종 결과 보기 / 대기실로" : "다음 라운드 (다음 진행자)";
+    saveRoomState();
+  }
+
+  function nextRound() {
+    if (round >= players.length) {
+      const maxScore = Math.max(...players.map(p => p.score));
+      const champions = players.filter(p => p.score === maxScore).map(p => p.name).join(", ");
+      notify(`게임 종료! 최종 우승(${maxScore}점): ${champions}`);
+      showScreen("screen-setup");
+      renderLobby();
+      return;
+    }
+
+    round += 1;
+    godIndex = (godIndex + 1) % players.length;
+    setupGodTurn();
+  }
+</script>
+</body>
+</html>
